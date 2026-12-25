@@ -80,12 +80,13 @@ const DEMOS=[
     else { p.body='lie'; p.face=1; p.eyes='closed'; p.frame=0; }
     demoPet(g,st,'baby',p,null,44,false);
     if(nap){ [0,700,1400].forEach(o=>{ const k=((t-3600+o)%2100)/2100; g.save(); g.globalAlpha=k<.8?1:(1-k)*5; blitSized(g,SPR.z,snap(58+k*8),snap(30-k*14),5,5); g.restore(); }); }
-    /* The pause ring: holding Enter fills it, then the game pauses. */
-    const rk=phase(t,4400,8000), cx=116, cy=14;
+    /* Taps select Pause in one step. Only the hold shortcut fills the ring over time. */
+    const instant=window.NarbeSwitchInput.tapEnabled(), doneAt=instant?4800:8000;
+    const rk=instant?(t>=doneAt?1:0):phase(t,4400,doneAt), cx=116, cy=14;
     if(t>=4000){ g.save(); g.lineWidth=2.4; g.strokeStyle='#FFFFFFCC'; g.beginPath(); g.arc(cx,cy,9,0,TAU); g.stroke();
       g.strokeStyle=(HL_COLORS[gs.hlColor]||HL_COLORS[0])[1]; g.beginPath(); g.arc(cx,cy,9,-Math.PI/2,-Math.PI/2+TAU*rk); g.stroke(); g.restore();
       const done=rk>=1; rect(g,cx-3.5,cy-4,2.5,8,done?'#5FA873':INK); rect(g,cx+1,cy-4,2.5,8,done?'#5FA873':INK);
-      if(done) demoSparkles(g,t,8000,cx,cy,6); } }}
+      if(done) demoSparkles(g,t,doneAt,cx,cy,6); } }}
 ];
 let demoRaf=0, demoT0=0, demoPage=-1;
 function startHowtoDemo(page){ const c=$('#howto-demo'); if(!c) return; prepCanvas(c); demoPage=page; demoT0=performance.now(); cancelAnimationFrame(demoRaf);

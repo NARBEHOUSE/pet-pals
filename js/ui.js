@@ -94,7 +94,11 @@ function show(name,intro,opt){
     const first=getScannables()[scanIndex]; if(name==='game'&&intro&&state&&(sayQ.length||lineBusy())) setCaption(intro); else if(!window.petChoice?.announce(intro))voice.speak([intro,sayOf(first)].filter(Boolean).join('. '),{label:!intro}); resetAuto(); });
 }
 const TARGET_BUILD={};
-function updateHint(){ const s=scan.settings(); const h=$('#hint'); if(!h) return; h.textContent=s.autoScan?'Enter = choose':'Tap Space = next · hold Space = back · Enter = choose · hold Enter in the game = pause'; }
+function updateHint(){
+  const element=$('#hint'); if(!element) return;
+  const {select,tap}=window.NarbeSwitchInput.hints();
+  element.textContent=window.NarbeSwitchInput.menuHint()+(layer==='game'&&!tap?' Hold '+select+' to pause.':'');
+}
 let autoTimer=null, autoHeld=false;
 function resetAuto(){ if(window.petChoice?.owns()){clearInterval(autoTimer);autoTimer=null;window.petChoice.sync();return;} clearInterval(autoTimer); autoTimer=null; const s=scan.settings(); if(!s.autoScan||!layer) return;
   autoTimer=setInterval(()=>{ if(spaceDown||enterDown) return; if(readingHold()){ autoHeld=true; return; } if(getScannables().length>1||scanIndex<0) stepScan(1); },s.interval); }

@@ -283,12 +283,20 @@ const HOWTO=[
   ['Adopt a puppy or a kitten from the NARBE Pet Pals Rescue, then take care of it.','Everything you can do is in the room: the food bowl feeds, the toy basket plays, the door goes out to fun places, the bath caddy cleans, the bed is for naps, and choosing your pet gives it a cuddle.'],
   ['When your pet needs something, a heart floats over the thing that helps.','Every choice earns a paw print. With enough paw prints your pet grows up: from a baby, to a teen, to a grown-up, and one day a wise senior.'],
   ['Care stars come from giving your pet what it asks for and from chores.','Stars unlock outfits, tricks, toys, and new things for your home. Try them in More to Do, the button next to Pause: Dress Up, Decorate Home, the Photo Album, and Progress.'],
-  ['Now and then something special happens by itself. While it starts, the game waits a moment before your next choice counts.','Hold Enter to pause. Your pet never gets sick, and there are no wrong choices. Take all the time you like.']];
+  ['Now and then something special happens by itself. While it starts, the game waits a moment before your next choice counts.','Your pet never gets sick, and there are no wrong choices. Take all the time you like.']];
 let howPage=0;
-function buildHowto(){ const b=$('#howto-body'); b.innerHTML=`<div class="howto-text"><h3>${['Welcome','Growing up','Care stars','Good to know'][howPage]}</h3>`+HOWTO[howPage].map(t=>`<p>${t}</p>`).join('')+'</div>'+
+function howtoLines(){
+  const lines=HOWTO[howPage].slice();
+  if(howPage===3){
+    const {select,tap}=window.NarbeSwitchInput.hints();
+    lines[1]='Choose Pause'+(tap?'':' or hold '+select)+' to pause. '+lines[1];
+  }
+  return lines;
+}
+function buildHowto(){ const b=$('#howto-body'); b.innerHTML=`<div class="howto-text"><h3>${['Welcome','Growing up','Care stars','Good to know'][howPage]}</h3>`+howtoLines().map(t=>`<p>${t}</p>`).join('')+'</div>'+
     `<div class="howto-demo fit" data-aspect="${DEMO_W/DEMO_H}"><canvas id="howto-demo" data-lw="${DEMO_W}" data-lh="${DEMO_H}" role="img"></canvas></div>`;
   startHowtoDemo(howPage);
-  renderList('howto-list',[{label:`Next page (${howPage+1} of ${HOWTO.length})`,say:'Next page',fn:()=>{ play('blip'); howPage=(howPage+1)%HOWTO.length; buildHowto(); layoutAll(); voice.speak(HOWTO[howPage].join(' ')); }},
+  renderList('howto-list',[{label:`Next page (${howPage+1} of ${HOWTO.length})`,say:'Next page',fn:()=>{ play('blip'); howPage=(howPage+1)%HOWTO.length; buildHowto(); layoutAll(); voice.speak(howtoLines().join(' ')); }},
     {label:'Back',fn:()=>{ play('blip'); openMenu('Main menu'); }}],{cols:2,maxw:620}); }
 function exitGame(){ save(); play('choose');
   if(window.parent&&window.parent!==window){ window.parent.postMessage({action:'focusBackButton'},'*'); openMenu(); }
@@ -656,7 +664,7 @@ const SETTINGS=[
   {id:'s-voice',k:'Voice',d:'The voice that reads the game.',v:()=>voice.name(),act:()=>{ voice.cycle(); refreshSettings(); voice.speak('Voice, '+voice.name()); }},
   {id:'s-hlstyle',k:'Highlight style',d:'How the choice is marked: a glow or a bold outline.',v:()=>gs.hlStyle==='glow'?'Glow':'Bold outline',act:()=>{ gs.hlStyle=gs.hlStyle==='glow'?'outline':'glow'; saveGS(); applyHL(); voice.speak('Highlight style, '+(gs.hlStyle==='glow'?'glow':'bold outline')); }},
   {id:'s-hlcolor',k:'Highlight color',d:'The color of the highlight.',v:()=>HL_COLORS[gs.hlColor][0],act:()=>{ gs.hlColor=(gs.hlColor+1)%HL_COLORS.length; saveGS(); applyHL(); voice.speak('Highlight color, '+HL_COLORS[gs.hlColor][0]); }},
-  {id:'s-auto',k:'Auto Scan',d:'Moves the highlight by itself, for one switch.',v:()=>scan.settings().autoScan?'On, One Switch':'Off, Two Switches',act:()=>{ scan.toggleAuto(); const on=scan.settings().autoScan; voice.speak(on?'Auto scan on. One switch. Enter chooses.':'Auto scan off. Two switches. Space moves, Enter chooses.'); updateHint(); resetAuto(); }},
+  {id:'s-auto',k:'Auto Scan',d:'Moves the highlight by itself, for one switch.',v:()=>scan.settings().autoScan?'On, One Switch':'Off, Two Switches',act:()=>{ scan.toggleAuto(); const on=scan.settings().autoScan; voice.speak(window.NarbeSwitchInput.autoHint(on)); updateHint(); resetAuto(); }},
   {id:'s-speed',k:'Scan Speed',d:'Sets the pace of Auto Scan and repeated backward scanning.',v:()=>{ const s=scan.settings().interval/1000; return s+(s===1?' second':' seconds'); },act:()=>{ scan.cycleSpeed(); const s=scan.settings().interval/1000; voice.speak('Scan speed '+s+(s===1?' second':' seconds')); resetAuto(); }},
   {id:'s-music',k:'Music',d:'How loud the background music plays.',v:()=>['Off','Soft','Medium'][gs.music],act:()=>{ gs.music=(gs.music+1)%3; saveGS(); musicTick(); voice.speak('Music '+['off','soft','medium'][gs.music]); }},
   {id:'s-sound',k:'Sound Effects',d:'Pet sounds and game sounds.',v:()=>gs.sound?'On':'Off',act:()=>{ gs.sound=!gs.sound; saveGS(); const sa=SA(); if(sa&&sa.setEnabled){ try{ sa.setEnabled(gs.sound); }catch(e){} } voice.speak(gs.sound?'Sound effects on':'Sound effects off'); }},
@@ -1023,10 +1031,36 @@ window.addEventListener('pagehide',save);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* Before saving, say plainly where the file goes and who will need to find it: loading it back means
    picking it from the device's folders, which switches may not reach. */
-function openSaveWarn(){ play('choose'); $('#load-title').textContent='Before you save';
-  $('#load-body').innerHTML='<p>This saves '+(petCount()>1?'all your pets (<b>'+esc(petNames(allPets()))+'</b>)':'<b>'+esc(state.name)+'</b>')+' in one file on this device, usually in the <b>Downloads</b> folder.</p><p>To load '+(petCount()>1?'them':esc(state.name))+' back later, someone has to <b>find that file</b> in the device\'s folders and pick it.</p><p>If switches can\'t be used in the computer\'s folders, <b>ask a helper</b> to note where the file is saved and keep it somewhere safe.</p>';
-  renderList('load-list',[{label:'Save the file',fn:()=>saveToFile()},{label:'Cancel',fn:()=>{ play('blip'); show('pause','Paused'); }}],{cols:2,maxw:640});
-  show('load','Before you save. This saves '+(petCount()>1?'all your pets, '+petNames(allPets())+',':state.name)+' in one file on this device, usually in the Downloads folder. To load it back later, someone has to find that file in the device\'s folders. If switches can\'t be used in the computer\'s folders, ask a helper to note where the file is saved.'); }
+let cancelPetFile=null;
+function cancelPetFileKey(e){
+  if(!cancelPetFile || layer!=='load' || !['Escape','BrowserBack','Backspace'].includes(e.code))return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(!e.repeat)cancelPetFile();
+}
+document.addEventListener('keydown',cancelPetFileKey,true);
+function petFileWarning(title, message, label, confirm, back){
+  play('choose');
+  $('#load-title').textContent=title;
+  $('#load-body').textContent=message;
+  const cancel=()=>{cancelPetFile=null; play('blip'); back();};
+  cancelPetFile=cancel;
+  renderList('load-list',[
+    {label:'Cancel',fn:cancel},
+    {label,fn:()=>{if(cancelPetFile===cancel){cancelPetFile=null; confirm();}}}
+  ],{cols:2,maxw:640});
+  // Pet Pals opens the choice scanner after layout, on the next frame.
+  show('load',window.NarbeVoiceManager?null:message);
+  requestAnimationFrame(()=>{
+    if(layer!=='load'||cancelPetFile!==cancel||!window.NarbeVoiceManager)return;
+    const ticket=NarbeVoiceManager.speak(message,{force:true});
+    window.NarbeChoiceScanAdapter?.holdForSpeech(ticket,message);
+  });
+}
+function openSaveWarn(){
+  const who=petCount()>1?'all your pets':state.name;
+  petFileWarning('Before you save','Pet Pals will save '+who+' in one file, usually in Downloads. Switch scanning stops in the download window. You may need help to return or find the file later.',
+    'Save the file',saveToFile,()=>show('pause','Paused'));
+}
 /* Download every pet in one save file; returns the file's name. "pet" is the pet being played (so older
    versions of the game can still load it), "pets" is all of them, and "playing" says who was out. */
 function downloadSave(){ save(); const pets=allPets();
@@ -1053,11 +1087,14 @@ function applyFileSettings(S){ if(!S||typeof S!=='object') return; const g=S.gam
 let pendingLoad=null;
 /* Loading a save file adds that pet to your pets (up to 5); the pet being played is kept safe.
    If the file has a pet you already have, it asks before replacing it. With 5 pets, one says goodbye first. */
-function openLoad(btn,keep){ pendingLoad=null; play('choose'); $('#load-title').textContent='Load a Saved Game';
-  $('#load-body').innerHTML='<p>A save file keeps your pet safe, even if this browser\'s data gets cleared. To make one, choose <b>Save Game to This Device</b> in the pause menu.</p><p>Loading a saved game adds that pet to your pets. You can keep up to '+MAX_PETS+' pets. The game settings saved with it (highlight, music, Wait for Reading and the rest) come back too.</p><p>Choose <b>Choose a save file</b> and pick the file. A file window opens, so a helper may need to pick it.</p>';
-  const items=[{label:'Choose a save file',fn:pickSaveFile},{label:'Back',fn:()=>{ play('blip'); openMenu('Main menu'); }}];
-  renderList('load-list',items,{cols:2,maxw:640});
-  show('load','Load a saved game. Loading a saved game adds that pet to your pets. Choose a save file, then pick the file.',keep?{focus:0}:undefined); }
+function openLoad(){ filePickerWarning(false); }
+function filePickerWarning(retry){
+  pendingLoad=null;
+  const intro=retry?'That file did not load. Try a Pet Pals JSON save file. ':'Loading a save restores pets and game settings. ';
+  const back=()=>openMenu('Main menu');
+  petFileWarning('Load a Saved Game',intro+'The file picker opens on your device. Switch scanning stops there. You may need help to return to the game.',
+    'Choose a save file',()=>{back(); pickSaveFile();},back);
+}
 function pickSaveFile(){ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
   inp.addEventListener('change',()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>readSaveText(r.result); r.onerror=loadProblem; r.readAsText(f); });
   inp.click(); }
@@ -1083,10 +1120,7 @@ function finishLoad(){ const pet=pendingLoad; if(!pet) return; pendingLoad=null;
   parkCurrent();
   state=Object.assign({},pet,{lastSeen:Date.now()}); anim=null; parts=[]; if(!Array.isArray(state.seen)) markSeen(); save(); bgKey=null; configureActions(); play('fanfare',.5);
   refreshMenu(); enterGame(false,false); setCaption('Welcome back, '+state.name+'! Your saved game is loaded.'); }
-function loadProblem(){ $('#load-title').textContent='That file did not load';
-  $('#load-body').innerHTML='<p>That file does not look like a NARBE Pet Pals save file.</p><p>Save files end in <b>.json</b> and start with <b>NARBE-Pet-Pals</b>. Try another file, or go back.</p>';
-  renderList('load-list',[{label:'Choose a save file',fn:pickSaveFile},{label:'Back',fn:()=>{ play('blip'); openMenu('Main menu'); }}],{cols:2,maxw:640});
-  show('load','That file could not be loaded. Try another file, or go back.'); }
+function loadProblem(){ filePickerWarning(true); }
 
 /* ================= Help: how the pet is doing, and ideas for what to do ================= */
 const STAT_INFO={food:['Food','feed'],fun:['Fun','play'],clean:['Clean','clean'],energy:['Rest','nap'],love:['Love','cuddle']};
