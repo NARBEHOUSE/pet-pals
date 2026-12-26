@@ -185,7 +185,9 @@ function wavBlobURL(d){ const len=d.length, buf=new ArrayBuffer(44+len*2), v=new
 
 /* ---- Building the songs in the background ---- */
 const MUSIC_URL={}, MUSIC_FILE={};
-(function probeMusicFiles(){ ['home1','home2','home3','home4','home5','walk','explore'].forEach(id=>{ const url='sounds/music-'+id+'.mp3';
+(function probeMusicFiles(){
+  if(navigator.onLine===false)return;
+  ['home1','home2','home3','home4','home5','walk','explore'].forEach(id=>{ const url='sounds/music-'+id+'.mp3';
   try{ const a=new Audio(); a.preload='metadata'; a.addEventListener('canplaythrough',()=>{ MUSIC_FILE[id]=url; },{once:true}); a.addEventListener('error',()=>{},{once:true}); a.src=url; }catch(e){} }); })();
 const musicJobs=[]; let musicBusy=false;
 function queueMusic(ids){ ids.forEach(id=>{ if(!MUSIC_URL[id]&&!musicJobs.some(j=>j.id===id)) musicJobs.push({id,gen:buildSong(SONGS[id])}); }); if(!musicBusy) musicStep(); }

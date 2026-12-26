@@ -223,6 +223,8 @@ const RECORDINGS=['dog.bark.baby','dog.bark.teen','dog.bark.adult','dog.bark.sen
   'dog.barkFriendly.baby','dog.barkFriendly.teen','dog.barkFriendly.adult','dog.barkFriendly.senior','dog.pant','dog.yawn','cat.meow','cat.meowSad','cat.purr','cat.purrShort','cat.yawn'];
 RECORDINGS.forEach(id=>{ const [k,v,sg]=id.split('.'); RECORDED[id]='sounds/'+k+'-'+v.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+(sg?'-'+sg:'')+'.wav'; });
 (function probeRecordings(){
+  // Shipped recordings are mapped above. Only probe for optional drop-ins online.
+  if(navigator.onLine===false)return;
   Object.keys(VOICES).forEach(k=>Object.keys(VOICES[k]).forEach(v=>[null,'baby','teen','adult','senior'].forEach(sg=>{
     const url='sounds/'+k+'-'+v.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+(sg?'-'+sg:'')+'.wav', id=k+'.'+v+(sg?'.'+sg:'');
     try{ const a=new Audio(); a.preload='auto'; a.addEventListener('canplaythrough',()=>{ RECORDED[id]=url; },{once:true}); a.addEventListener('error',()=>{},{once:true}); a.src=url; }catch(e){}
